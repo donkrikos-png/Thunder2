@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ThunderCats Tactics - Complete Edition</title>
+    <style>
+        :root {
+            --thunder-blue: #1e3a8a;
+            --thunder-red: #dc2626;
+            --thunder-gold: #f59e0b;
+            --thunder-purple: #7e22ce;
+            --bg-dark: #0f172a;
+            --grid-cell: #1e293b;
+            --grid-border: #334155;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: var(--bg-dark);
+            color: white;
+            overflow: hidden;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 10px;
+            background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100"><rect fill="%230f172a" width="100" height="100"/><circle cx="50" cy="50" r="40" fill="%231e293b" /></svg>');
+            background-size: 300px 300px;
+        }
+        
+        /* Main Menu Styles */
+        .main-menu {
+            width: 100%;
+            max-width: 500px;
+            height: 90vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: 20px;
+            background: rgba(15, 23, 42, 0.9);
+            border-radius: 15px;
+            padding: 20px;
+            border: 2px solid var(--thunder-gold);
+        }
+        
+        .game-title {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: var(--thunder-gold);
+            text-shadow: 0 0 10px rgba(245, 158, 11, 0.5);
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        
+        .menu-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            width: 80%;
+        }
+        
+        .menu-btn {
+            padding: 15px;
+            background: linear-gradient(45deg, var(--thunder-blue), var(--thunder-purple));
+            border: none;
+            border-radius: 8px;
+            color: white;
+            font-size: 1.2rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: center;
+        }
+        
+        .menu-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(126, 34, 206, 0.4);
+        }
+        
+        /* Game Container */
+        .game-container {
+            width: 100%;
+            max-width: 500px;
+            height: 90vh;
+            max-height: 700px;
+            background: linear-gradient(160deg, #0f172a 0%, #1e293b 100%);
+            border-radius: 12px;
+            overflow: hidden;
+            position: relative;
+            box-shadow: 0 0 25px rgba(245, 158, 11, 0.3);
+            display: flex;
+            flex-direction: column;
+            display: none;
+        }
+        
+        .game-header {
+            background: linear-gradient(90deg, var(--thunder-blue) 0%, #2563eb 100%);
+            padding: 12px;
+            text-align: center;
+            border-bottom: 2px solid var(--thunder-gold);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .logo {
+            font-family: 'Arial Black', Arial, sans-serif;
+            font-size: 1.4rem;
+            color: var(--thunder-gold);
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+            letter-spacing: 1px;
+        }
+        
+        .turn-indicator {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 0.9rem;
+        }
+        
+        .player-turn {
+            color: #60a5fa;
+        }
+        
+        .enemy-turn {
+            color: #f87171;
+        }
+        
+        .game-grid {
+            flex: 1;
+            display: grid;
+            grid-template-columns: repeat(8, 1fr);
+            grid-template-rows: repeat(10, 1fr);
+            gap: 2px;
+            padding: 10px;
+            background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100"><rect fill="%231e293b" width="100" height="100"/><path d="M0 0L100 100" stroke="%23334155" stroke-width="0.5"/><path d="M100 0L0 100" stroke="%23334155" stroke-width="0.5"/></svg>');
+            background-size: 40px 40px;
+        }
+        
+        .grid-cell {
+            background: rgba(30, 41, 59, 0.8);
+            border: 1px solid var(--grid-border);
+            border-radius: 3px;
+            position: relative;
+        }
+        
+        .grid-cell.highlight-move {
+            background: rgba(34, 197, 94, 0.3);
+            border: 1px solid #22c55e;
+            cursor: pointer;
+        }
+        
+        .grid-cell.highlight-attack {
+            background: rgba(239, 68, 68, 0.3);
+            border: 1px solid #ef4444;
+            cursor: pointer;
+        }
+        
+        .character {
+            width: 90%;
+            height: 90%;
+            border-radius: 50%;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            font-weight: bold;
+            font-size: 0.8rem;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.7);
+            background-size: cover;
+            background-position: center;
+            transition: all 0.2s ease;
+        }
+        
+        .character.selected {
+            box-shadow: 0 0 15px var(--thunder-gold);
+            transform: translate(-50%, -50%) scale(1.1);
+        }
+        
+        .character.lion-o {
+            background: linear-gradient(45deg, #dc2626, #f59e0b);
+        }
+        
+        .character.tygra {
+            background: linear-gradient(45deg, #3b82f6, #1e40af);
+        }
+        
+        .character.cheetara {
+            background: linear-gradient(45deg, #7e22ce, #c084fc);
+        }
+        
+        .character.panthro {
+            background: linear-gradient(45deg, #475569, #0f172a);
+        }
+        
+        .character.mumm-ra {
+            background: linear-gradient(45deg, #52525b, #18181b);
+        }
+        
+        .character.mutant {
+            background: linear-gradient(45deg, #16a34a, #15803d);
+        }
+        
+        .health-bar {
+            position: absolute;
+            bottom: -5px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 80%;
+            height: 4px;
+            background: #444;
+            border-radius: 2px;
+            overflow: hidden;
+        }
+        
+        .health-fill {
+            height: 100%;
+            background: #22c55e;
+            border-radius: 2px;
+        }
+        
+        .cover {
+            width: 90%;
+            height: 90%;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: #475569;
+            border: 1px solid #64748b;
+            border-radius: 3px;
+        }
+        
+        .cover::before {
+            content: "";
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(45deg, transparent 40%, rgba(255,255,255,0.1) 50%, transparent 60%);
+        }
+        
+        .game-ui {
+            background: linear-gradient(90deg, var(--thunder-blue) 0%, #1e40af 100%);
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            border-top: 2px solid var(--thunder-gold);
+        }
+        
+        .character-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 5px;
+        }
+        
+        .character-name {
+            font-weight: bold;
+            color: var(--thunder-gold);
+        }
+        
+        .character-stats {
+            display: flex;
+            gap: 10px;
+            font-size: 0.9rem;
+        }
+        
+        .action-bar {
+            display: flex;
+            justify-content: space-between;
+            gap: 8px;
+        }
+        
+        .action-btn {
+            flex: 1;
+            padding: 10px;
+            border: none;
+            border-radius: 6px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+        }
+        
+        .action-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        .action-btn.move {
+            background: #3b82f6;
+            color: white;
+        }
+        
+        .action-btn.attack {
+            background: #ef4444;
+            color: white;
+        }
+        
+        .action-btn.ability {
+            background: #8b5cf6;
+            color: white;
+        }
+        
+        .action-btn.end-turn {
+            background: var(--thunder-gold);
+            color: #1e3a8a;
+            font-weight: bold;
+        }
+        
+        /* Mission Complete Screen */
+        .mission-complete {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            display: none;
+        }
+        
+        .mission-complete-content {
+            background: linear-gradient(45deg, var(--thunder-blue), var(--thunder-purple));
+            padding: 20px;
+            border-radius: 15px;
+            text-align: center;
+            border: 3px solid var(--thunder-gold);
+            width: 90%;
+            max-width: 400px;
+        }
+        
+        .mission-complete h2 {
+            color: var(--thunder-gold);
+            margin-bottom: 15px;
+            font-size: 2rem;
+        }
+        
+        .mission-reward {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 15px;
+            border-radius: 10px;
+            margin: 15px 0;
+            border-left: 4px solid var(--thunder-gold);
+        }
+        
+        .mission-reward h3 {
+            color: var(--thunder-gold);
+            margin-bottom: 10px;
+        }
+        
+        /* Audio Controls */
+        .audio-controls {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            z-index: 1000;
+        }
+        
+        .audio-btn {
+            background: rgba(0, 0, 0, 0.5);
+            border: none;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            color: white;
+            font-size: 1.2rem;
+            cursor: pointer;
+        }
+        
+        /* Responsive Design */
+        @media (max-height: 700px) {
+            .game-container {
+                height: 95vh;
+            }
+            
+            .game-grid {
+                grid-template-rows: repeat(8, 1fr);
+            }
+            
+            .main-menu {
+                height: 95vh;
+            }
+        }
+        
+        @media (max-width: 400px) {
+            .game-title {
+                font-size: 2rem;
+            }
+            
+            .menu-btn {
+                padding: 12px;
+                font-size: 1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Main Menu -->
+    <div class="main-menu" id="main-menu">
+        <h1 class="game-title">THUNDERCATS TACTICS</h1>
+        <div class="menu-buttons">
+            <button class="menu-btn" id="new-game-btn">Νέο Παιχνίδι</button>
+            <button class="menu-btn" id="missions-btn">Αποστολές</button>
+            <button class="menu-btn" id="characters-btn">Χαρακτήρες</button>
+            <button class="menu-btn" id="settings-btn">Ρυθμίσεις</button>
+        </div>
+    </div>
+
+    <!-- Game Container -->
+    <div class="game-container" id="game-container">
+        <div class="game-header">
+            <div class="logo">THUNDERCATS TACTICS</div>
+            <div class="turn-indicator player-turn">Γύρος Παίκτη</div>
+        </div>
+        
+        <div class="game-grid" id="game-grid">
+            <!-- Grid will be populated by JavaScript -->
+        </div>
+        
+        <div class="game-ui">
+            <div class="character-info">
+                <div class="character-name">Επιλέξτε χαρακτήρα</div>
+                <div class="character-stats">
+                    <span class="ap">ΔΡ: 0</span>
+                    <span class="health">ΥΓ: 0/0</span>
+                </div>
+            </div>
+            <div class="action-bar">
+                <button class="action-btn move" disabled>
+                    <span>Κίνηση</span>
+                    <small>2 ΠΑ</small>
+                </button>
+                <button class="action-btn attack" disabled>
+                    <span>Επίθεση</span>
+                    <small>1 ΠΑ</small>
+                </button>
+                <button class="action-btn ability" disabled>
+                    <span>Ικανότητα</span>
+                    <small>1 ΠΑ</small>
+                </button>
+                <button class="action-btn end-turn">
+                    <span>Τέλος Γύρου</span>
+                </button>
+            </div>
+        </div>
+        
+        <!-- Audio Controls -->
+        <div class="audio-controls">
+            <button class="audio-btn" id="music-toggle">♪</button>
+        </div>
+    </div>
+    
+    <!-- Mission Complete Screen -->
+    <div class="mission-complete" id="mission-complete">
+        <div class="mission-complete-content">
+            <h2>Αποστολή Ολοκληρώθηκε!</h2>
+            <div class="mission-reward">
+                <h3>Ανταμοιβή</h3>
+                <p id="reward-text">Πρόσβαση στην Τεχνολογία Thunderium</p>
+            </div>
+            <button class="menu-btn" id="next-mission-btn">Επόμενη Αποστολή</button>
+            <button class="menu-btn" id="main-menu-btn">Κύριο Μενού</button>
+        </div>
+    </div>
+
+    <!-- Audio Elements -->
+    <audio id="background-music" loop>
+        <source src="data:audio/mpeg;base64,SUQzBAAAAAABEVRYWFgAAAAtAAADY29tbWVudABCaWdTb3VuZEJhbmsuY29tIC8gTGFTb25vdGhlcXVlLm9yZwBURU5DAAAAHQAAA1N3aXRjaCBQbHVzIMKpIE5DSCBTb2Z0d2FyZQBUSVQyAAAABgAAAzIyMzUAVFNTRQAAAA8AAANMYXZmNTcuODMuMTAwAAAAAAAAAAAAAAD/80DEAAAAA0gAAAAATEFNRTMuMTAwVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQsRbAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQMSkAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV" type="audio/mpeg">
+    </audio>
+    
+    <audio id="attack-sound">
+        <source src="data:audio/mpeg;base64,SUQzBAAAAAABEVRYWFgAAAAtAAADY29tbWVudABCaWdTb3VuZEJhbmsuY29tIC8gTGFTb25vdGhlcXVlLm9yZwBURU5DAAAAHQAAA1N3aXRjaCBQbHVzIMKpIE5DSCBTb2Z0d2FyZQBUSVQyAAAABgAAAzIyMzUAVFNTRQAAAA8AAANMYXZmNTcuODMuMTAwAAAAAAAAAAAAAAD/80DEAAAAA0gAAAAATEFNRTMuMTAwVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQsRbAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQMSkAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV" type="audio/mpeg">
+    </audio>
+
+    <script>
+        // Game Constants
+        const GRID_WIDTH = 8;
+        const GRID_HEIGHT = 10;
+        
+        // Game State
+        let gameState = {
+            phase: 'player',
+            characters: [],
+            selectedCharacter: null,
+            currentMission: 1,
+            missions: [
+                {
+                    title: "Άμυνα του Cats Lair",
+                    description: "Οι Mutants επιτίθενται στο Cats Lair. Αμυνθείτε και προστατέψτε τον πυρήνα ενέργειας.",
+                    enemies: 4,
+                    reward: "Πρόσβαση στην Τεχνολογία Thunderium",
+                    map: [
+                        [1, 1, 1, 0, 0, 2, 2, 2],
+                        [1, 1, 1, 0, 0, 2, 2, 2],
+                        [1, 1, 1, 0, 0, 2, 2, 2],
+                        [0, 0, 0, 3, 3, 0, 0, 0],
+                        [0, 0, 0, 3, 3, 0, 0, 0],
+                        [0, 0, 0, 0, 0, 0, 0, 0],
+                        [0, 0, 0, 0, 0, 0, 0, 0],
+                        [0, 0, 0, 0, 0, 0, 0, 0],
+                        [0, 0, 0, 0, 0, 0, 0, 0],
+                        [0, 0, 0, 0, 0, 0, 0, 0]
+                    ]
+                },
+                {
+                    title: "Επίθεση στο Pyramid of Shadows",
+                    description: "Εισβάλλετε στην πυραμίδα του Mumm-Ra για να τον σταματήσετε μια για πάντα.",
+                    enemies: 6,
+                    reward: "Νέα Ικανότητα: Sword of Omens",
+                    map: [
+                        [0, 0, 0, 1, 1, 0, 0, 0],
+                        [0, 0, 1, 1, 1, 1, 0, 0],
+                        [0, 1, 1, 3, 3, 1, 1, 0],
+                        [1, 1, 3, 3, 3, 3, 1, 1],
+                        [1, 1, 3, 3, 3, 3, 1, 1],
+                        [0, 1, 1, 3, 3, 1, 1, 0],
+                        [0, 0, 1, 1, 1, 1, 0, 0],
+                        [0, 0, 0, 1, 1, 0, 0, 0],
+                        [0, 0, 0, 0, 0, 0, 0, 0],
+                        [0, 0, 0, 0, 0, 0, 0, 0]
+                    ]
+                }
+            ],
+            musicEnabled: true,
+            soundsEnabled: true
+        };
+        
+        // Audio Elements
+        const backgroundMusic = document.getElementById('background-music');
+        const attackSound = document.getElementById('attack-sound');
+        
+        // Initialize the game
+        function initGame() {
+            createGrid();
+            setupMission(gameState.currentMission);
+            updateUI();
+            if (gameState.musicEnabled) {
+                backgroundMusic.play().catch(e => console.log("Audio play failed:", e));
+            }
+        }
+        
+        // Create the game grid
+        function createGrid() {
+            const grid = document.getElementById('game-grid');
+            grid.innerHTML = '';
+            
+            const map = gameState.missions[gameState.currentMission - 1].map;
+            
+            for (let y = 0; y < GRID_HEIGHT; y++) {
+                for (let x = 0; x < GRID_WIDTH; x++) {
+                    const cell = document.createElement('div');
+                    cell.classList.add('grid-cell');
+                    cell.dataset.x = x;
+                    cell.dataset.y = y;
+                    
+                    // Add different terrain based on map data
+                    if (map[y][x] === 3) {
+                        const cover = document.createElement('div');
+                        cover.classList.add('cover');
+                        cell.appendChild(cover);
+                    }
+                    
+                    cell.addEventListener('click', () => handleCellClick(x, y));
+                    
+                    grid.appendChild(cell);
+                }
+            }
+        }
+        
+        // Set up the mission with characters
+        function setupMission(missionNumber) {
+            gameState.characters = [];
+            
+            if (missionNumber === 1) {
+                // Mission 1: Defense
+                gameState.characters = [
+                    // Player characters (ThunderCats)
+                    new Character('lion-o', 'Lion-O', 1, 3, 'player'),
+                    new Character('tygra', 'Tygra', 1, 4, 'player'),
+                    new Character('cheetara', 'Cheetara', 1, 5, 'player'),
+                    new Character('panthro', 'Panthro', 1, 6, 'player'),
+                    
+                    // Enemy characters
+                    new Character('mutant', 'Mutant Leader', 6, 3, 'enemy'),
+                    new Character('mutant', 'Mutant Soldier', 6, 4, 'enemy'),
+                    new Character('mutant', 'Mutant Soldier', 6, 5, 'enemy'),
+                    new Character('mumm-ra', 'Mumm-Ra', 6, 6, 'enemy')
+                ];
+            } else if (missionNumber === 2) {
+                // Mission 2: Attack
+                gameState.characters = [
+                    // Player characters
+                    new Character('lion-o', 'Lion-O', 1, 5, 'player'),
+                    new Character('tygra', 'Tygra', 2, 5, 'player'),
+                    new Character('cheetara', 'Cheetara', 1, 6, 'player'),
+                    new Character('panthro', 'Panthro', 2, 6, 'player'),
+                    
+                    // Enemy characters
+                    new Character('mutant', 'Mutant Leader', 6, 3, 'enemy'),
+                    new Character('mutant', 'Mutant Soldier', 5, 4, 'enemy'),
+                    new Character('mutant', 'Mutant Soldier', 6, 4, 'enemy'),
+                    new Character('mutant', 'Mutant Soldier', 5, 5, 'enemy'),
+                    new Character('mutant', 'Mutant Soldier', 6, 5, 'enemy'),
+                    new Character('mumm-ra', 'Mumm-Ra', 5, 3, 'enemy')
+                ];
+            }
+            
+            renderCharacters();
+        }
+        
+        // Character Class
+        class Character {
+            constructor(type, name, x, y, team) {
+                this.type = type;
+                this.name = name;
+                this.x = x;
+                this.y = y;
+                this.team = team;
+                this.maxHealth = 100;
+                this.health = this.maxHealth;
+                this.actionPoints = team === 'player' ? 2 : 1;
+                this.maxActionPoints = this.actionPoints;
+                this.abilities = [];
+                this.attackRange = 1;
+                this.moveRange = 3;
+                this.damage = 25;
+                this.isActive = true;
+                
+                // Special abilities based on character type
+                if (type === 'lion-o') {
+                    this.abilities.push({ name: 'Sword of Omens', cost: 2, damage: 40 });
+                    this.damage = 30;
+                } else if (type === 'cheetara') {
+                    this.abilities.push({ name: 'Super Speed', cost: 1, extraMoves: 2 });
+                    this.moveRange = 4;
+                }
+            }
+            
+            move(newX, newY) {
+                if (this.actionPoints > 0) {
+                    this.x = newX;
+                    this.y = newY;
+                    this.actionPoints--;
+                    return true;
+                }
+                return false;
+            }
+            
+            attack(target) {
+                if (this.actionPoints > 0 && target.team !== this.team) {
+                    target.health -= this.damage;
+                    this.actionPoints--;
+                    
+                    if (gameState.soundsEnabled) {
+                        attackSound.currentTime = 0;
+                        attackSound.play().catch(e => console.log("Sound play failed:", e));
+                    }
+                    
+                    if (target.health <= 0) {
+                        target.isActive = false;
+                    }
+                    return true;
+                }
+                return false;
+            }
+            
+            useAbility(abilityIndex, target) {
+                if (this.actionPoints > 0 && this.abilities[abilityIndex]) {
+                    const ability = this.abilities[abilityIndex];
+                    if (this.actionPoints >= ability.cost) {
+                        this.actionPoints -= ability.cost;
+                        
+                        if (ability.damage && target) {
+                            target.health -= ability.damage;
+                            if (target.health <= 0) {
+                                target.isActive = false;
+                            }
+                        } else if (ability.extraMoves) {
+                            this.moveRange += ability.extraMoves;
+                        }
+                        
+                        return true;
+                    }
+                }
+                return false;
+            }
+            
+            resetTurn() {
+                this.actionPoints = this.maxActionPoints;
+            }
+        }
+        
+        // Render all characters on the grid
+        function renderCharacters() {
+            // Clear all characters first
+            document.querySelectorAll('.character').forEach(el => el.remove());
+            
+            gameState.characters.forEach(char => {
+                if (char.isActive) {
+                    const cell = getCellAt(char.x, char.y);
+                    if (cell) {
+                        const charElement = document.createElement('div');
+                        charElement.classList.add('character', char.type);
+                        charElement.textContent = char.name.charAt(0);
+                        
+                        // Health bar
+                        const healthBar = document.createElement('div');
+                        healthBar.classList.add('health-bar');
+                        
+                        const healthFill = document.createElement('div');
+                        healthFill.classList.add('health-fill');
+                        healthFill.style.width = `${(char.health / char.maxHealth) * 100}%`;
+                        
+                        healthBar.appendChild(healthFill);
+                        charElement.appendChild(healthBar);
+                        
+                        cell.appendChild(charElement);
+                    }
+                }
+            });
+        }
+        
+        // Get cell at coordinates
+        function getCellAt(x, y) {
+            return document.querySelector(`.grid-cell[data-x="${x}"][data-y="${y}"]`);
+        }
+        
+        // Handle cell click
+        function handleCellClick(x, y) {
+            if (gameState.phase !== 'player') return;
+            
+            const clickedChar = gameState.characters.find(char => 
+                char.x === x && char.y === y && char.isActive
+            );
+            
+            if (clickedChar) {
+                if (clickedChar.team === 'player' && clickedChar.actionPoints > 0) {
+                    selectCharacter(clickedChar);
+                }
+                return;
+            }
+            
+            if (gameState.selectedCharacter) {
+                const selectedChar = gameState.selectedCharacter;
+                const cell = getCellAt(x, y);
+                
+                if (cell && cell.classList.contains('highlight-move')) {
+                    selectedChar.move(x, y);
+                    clearHighlights();
+                    renderCharacters();
+                    updateUI();
+                }
+                
+                if (cell && cell.classList.contains('highlight-attack')) {
+                    const target = gameState.characters.find(char => 
+                        char.x === x && char.y === y && char.isActive
+                    );
+                    
+                    if (target) {
+                        selectedChar.attack(target);
+                        clearHighlights();
+                        renderCharacters();
+                        updateUI();
+                        checkGameOver();
+                    }
+                }
+            }
+        }
+        
+        // Select a character
+        function selectCharacter(character) {
+            gameState.selectedCharacter = character;
+            clearHighlights();
+            highlightMovement(character);
+            highlightAttacks(character);
+            updateUI();
+            
+            document.querySelectorAll('.character').forEach(el => el.classList.remove('selected'));
+            const charElement = document.querySelector(`.grid-cell[data-x="${character.x}"][data-y="${character.y}"] .character`);
+            if (charElement) {
+                charElement.classList.add('selected');
+            }
+        }
+        
+        // Highlight possible movement cells
+        function highlightMovement(character) {
+            for (let x = 0; x < GRID_WIDTH; x++) {
+                for (let y = 0; y < GRID_HEIGHT; y++) {
+                    const distance = Math.abs(x - character.x) + Math.abs(y - character.y);
+                    if (distance <= character.moveRange && distance > 0) {
+                        const cell = getCellAt(x, y);
+                        const hasCharacter = gameState.characters.some(char => 
+                            char.x === x && char.y === y && char.isActive
+                        );
+                        
+                        if (!hasCharacter && cell) {
+                            cell.classList.add('highlight-move');
+                        }
+                    }
+                }
+            }
+        }
+        
+        // Highlight possible attack targets
+        function highlightAttacks(character) {
+            for (let x = 0; x < GRID_WIDTH; x++) {
+                for (let y = 0; y < GRID_HEIGHT; y++) {
+                    const distance = Math.abs(x - character.x) + Math.abs(y - character.y);
+                    if (distance <= character.attackRange && distance > 0) {
+                        const target = gameState.characters.find(char => 
+                            char.x === x && char.y === y && char.isActive && char.team !== character.team
+                        );
+                        
+                        if (target) {
+                            const cell = getCellAt(x, y);
+                            if (cell) {
+                                cell.classList.add('highlight-attack');
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        
+        // Clear all highlights
+        function clearHighlights() {
+            document.querySelectorAll('.grid-cell').forEach(cell => {
+                cell.classList.remove('highlight-move', 'highlight-attack');
+            });
+        }
+        
+        // Update the UI
+        function updateUI() {
+            const turnIndicator = document.querySelector('.turn-indicator');
+            const characterName = document.querySelector('.character-name');
+            const characterAP = document.querySelector('.ap');
+            const characterHealth = document.querySelector('.health');
+            
+            if (gameState.phase === 'player') {
+                turnIndicator.textContent = 'Γύρος Παίκτη';
+                turnIndicator.className = 'turn-indicator player-turn';
+            } else {
+                turnIndicator.textContent = 'Γύρος Εχθρού';
+                turnIndicator.className = 'turn-indicator enemy-turn';
+            }
+            
+            if (gameState.selectedCharacter) {
+                const char = gameState.selectedCharacter;
+                characterName.textContent = char.name;
+                characterAP.textContent = `ΔΡ: ${char.actionPoints}`;
+                characterHealth.textContent = `ΥΓ: ${char.health}/${char.maxHealth}`;
+                
+                document.querySelector('.action-btn.move').disabled = char.actionPoints < 1;
+                document.querySelector('.action-btn.attack').disabled = char.actionPoints < 1;
+                document.querySelector('.action-btn.ability').disabled = char.actionPoints < 1;
+            } else {
+                characterName.textContent = 'Επιλέξτε χαρακτήρα';
+                characterAP.textContent = 'ΔΡ: 0';
+                characterHealth.textContent = 'ΥΓ: 0/0';
+                
+                document.querySelectorAll('.action-btn:not(.end-turn)').forEach(btn => {
+                    btn.disabled = true;
+                });
+            }
+        }
+        
+        // End the player's turn
+        function endPlayerTurn() {
+            gameState.phase = 'enemy';
+            gameState.selectedCharacter = null;
+            clearHighlights();
+            updateUI();
+            
+            setTimeout(enemyTurn, 1000);
+        }
+        
+        // Simple enemy AI
+        function enemyTurn() {
+            const enemies = gameState.characters.filter(char => 
+                char.team === 'enemy' && char.isActive
+            );
+            
+            let i = 0;
+            const executeEnemyAction = () => {
+                if (i >= enemies.length) {
+                    endEnemyTurn();
+                    return;
+                }
+                
+                const enemy = enemies[i];
+                const players = gameState.characters.filter(char => 
+                    char.team === 'player' && char.isActive
+                );
+                
+                if (players.length > 0) {
+                    let closestPlayer = players[0];
+                    let closestDistance = Math.abs(closestPlayer.x - enemy.x) + Math.abs(closestPlayer.y -
